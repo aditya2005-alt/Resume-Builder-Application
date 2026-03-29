@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Resume Builder</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,sans-serif;background:#f5f5f5;color:#1a1a1a;min-height:100vh}
+  input,textarea,select{width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-size:14px;font-family:inherit}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:#4f46e5}
+  button{cursor:pointer;font-family:inherit;border:none;border-radius:6px;padding:8px 16px;font-size:14px;transition:opacity .15s}
+  button:hover{opacity:.85}
+  button:disabled{opacity:.5;cursor:default}
+  label{font-size:12px;font-weight:600;color:#666;display:block;margin-bottom:4px}
+
+  /* Layout */
+  #app{display:flex;flex-direction:column;min-height:100vh}
+  nav{background:#fff;border-bottom:1px solid #e5e5e5;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+  .nav-brand{font-weight:700;font-size:18px;color:#4f46e5}
+  .nav-right{display:flex;align-items:center;gap:10px;font-size:14px}
+  main{flex:1;padding:32px 24px;max-width:900px;margin:0 auto;width:100%}
+  .page{display:none}
+  .page.active{display:block}
+
+  /* Buttons */
+  .btn{padding:8px 18px;border-radius:6px;font-size:14px;border:none}
+  .btn-primary{background:#4f46e5;color:#fff}
+  .btn-danger{background:#ef4444;color:#fff}
+  .btn-gray{background:#e5e7eb;color:#374151}
+  .btn-sm{padding:5px 12px;font-size:13px}
+
+  /* Auth page */
+  .auth-box{max-width:380px;margin:60px auto;background:#fff;border-radius:12px;padding:32px;box-shadow:0 2px 16px rgba(0,0,0,.08)}
+  .auth-box h2{margin-bottom:20px;font-size:22px}
+  .field{margin-bottom:14px}
+  .tabs{display:flex;gap:0;margin-bottom:24px;border:1px solid #e5e7eb;border-radius:6px;overflow:hidden}
+  .tab{flex:1;padding:9px;background:#f9fafb;color:#666;font-size:14px;font-weight:500;border:none;cursor:pointer}
+  .tab.active{background:#4f46e5;color:#fff}
+  .msg{font-size:13px;margin-top:10px;padding:8px 12px;border-radius:6px}
+  .msg.err{background:#fee2e2;color:#b91c1c}
+  .msg.ok{background:#dcfce7;color:#15803d}
+
+  /* Dashboard */
+  .dashboard-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+  .dashboard-header h1{font-size:22px}
+  .resume-list{display:grid;gap:14px}
+  .resume-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between}
+  .resume-card-info h3{font-size:15px;margin-bottom:3px}
+  .resume-card-info span{font-size:12px;color:#9ca3af}
+  .resume-card-actions{display:flex;gap:8px}
+  .empty{text-align:center;padding:60px 0;color:#9ca3af;font-size:15px}
+
+  /* Editor */
+  .editor-header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+  .editor-header h1{font-size:20px;flex:1}
+  .section-block{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:20px;margin-bottom:16px}
+  .section-block h2{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;margin-bottom:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .array-item{border:1px solid #e5e7eb;border-radius:8px;padding:14px;margin-bottom:10px;position:relative}
+  .remove-btn{position:absolute;top:10px;right:10px;background:none;border:none;color:#ef4444;font-size:16px;padding:0;cursor:pointer}
+  .add-btn{background:#f3f4f6;color:#374151;border:1px dashed #d1d5db;width:100%;padding:8px;border-radius:6px;font-size:13px}
+  .add-btn:hover{background:#e5e7eb}
+
+  /* Preview */
+  .preview-header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+  .resume-preview{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:40px;max-width:700px;margin:0 auto}
+  .preview-name{font-size:28px;font-weight:800;margin-bottom:4px}
+  .preview-title{font-size:16px;color:#6b7280;margin-bottom:8px}
+  .preview-contact{font-size:13px;color:#6b7280;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px}
+  .preview-section{margin-bottom:20px}
+  .preview-section h3{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#4f46e5;border-bottom:2px solid #e5e7eb;padding-bottom:4px;margin-bottom:12px}
+  .preview-item{margin-bottom:12px}
+  .preview-item-header{display:flex;justify-content:space-between;font-weight:600;font-size:14px}
+  .preview-item-sub{font-size:13px;color:#6b7280;margin-bottom:4px}
+  .preview-item-desc{font-size:13px;line-height:1.6}
+  .skill-tags{display:flex;flex-wrap:wrap;gap:8px}
+  .skill-tag{background:#f3f4f6;padding:4px 10px;border-radius:4px;font-size:13px}
+
+  @media print{nav,.editor-header,.preview-header{display:none}.resume-preview{border:none;padding:20px;box-shadow:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav>
+    <span class="nav-brand">📄 Resume Builder</span>
+    <div class="nav-right">
+      <span id="nav-user" style="color:#6b7280"></span>
+      <button class="btn btn-gray btn-sm" id="nav-logout" style="display:none" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+  <main>
+    <!-- Auth Page -->
+    <div class="page active" id="page-auth">
+      <div class="auth-box">
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('login')">Sign In</button>
+          <button class="tab" onclick="switchTab('register')">Register</button>
+        </div>
+        <div id="auth-msg"></div>
+        <div id="form-login">
+          <div class="field"><label>Email</label><input id="login-email" type="email" placeholder="you@example.com"/></div>
+          <div class="field"><label>Password</label><input id="login-pw" type="password" placeholder="••••••••"/></div>
+          <button class="btn btn-primary" style="width:100%" onclick="login()">Sign In</button>
+        </div>
+        <div id="form-register" style="display:none">
+          <div class="field"><label>Full Name</label><input id="reg-name" type="text" placeholder="Jane Doe"/></div>
+          <div class="field"><label>Email</label><input id="reg-email" type="email" placeholder="you@example.com"/></div>
+          <div class="field"><label>Password</label><input id="reg-pw" type="password" placeholder="••••••••"/></div>
+          <button class="btn btn-primary" style="width:100%" onclick="register()">Create Account</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div class="page" id="page-dashboard">
+      <div class="dashboard-header">
+        <h1>My Resumes</h1>
+        <button class="btn btn-primary" onclick="createResume()">+ New Resume</button>
+      </div>
+      <div id="resume-list" class="resume-list"></div>
+    </div>
+
+    <!-- Editor Page -->
+    <div class="page" id="page-editor">
+      <div class="editor-header">
+        <button class="btn btn-gray btn-sm" onclick="showDashboard()">← Back</button>
+        <input id="resume-title" type="text" style="font-size:18px;font-weight:700;border:none;padding:4px;max-width:300px" placeholder="Resume title"/>
+        <button class="btn btn-primary btn-sm" onclick="saveResume()">Save</button>
+        <button class="btn btn-gray btn-sm" onclick="showPreview()">Preview</button>
+      </div>
+
+      <!-- Personal Info -->
+      <div class="section-block">
+        <h2>Personal Info</h2>
+        <div class="grid2">
+          <div class="field"><label>Full Name</label><input id="f-name" type="text" placeholder="Jane Doe"/></div>
+          <div class="field"><label>Job Title</label><input id="f-jobtitle" type="text" placeholder="Software Developer"/></div>
+          <div class="field"><label>Email</label><input id="f-email" type="email" placeholder="jane@email.com"/></div>
+          <div class="field"><label>Phone</label><input id="f-phone" type="text" placeholder="+91 9999999999"/></div>
+          <div class="field"><label>Location</label><input id="f-location" type="text" placeholder="Vadodara, India"/></div>
+          <div class="field"><label>LinkedIn / GitHub</label><input id="f-links" type="text" placeholder="linkedin.com/in/jane"/></div>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="section-block">
+        <h2>Summary</h2>
+        <textarea id="f-summary" rows="3" placeholder="Brief professional summary..."></textarea>
+      </div>
+
+      <!-- Experience -->
+      <div class="section-block">
+        <h2>Experience</h2>
+        <div id="exp-list"></div>
+        <button class="add-btn" onclick="addItem('exp')">+ Add Experience</button>
+      </div>
+
+      <!-- Education -->
+      <div class="section-block">
+        <h2>Education</h2>
+        <div id="edu-list"></div>
+        <button class="add-btn" onclick="addItem('edu')">+ Add Education</button>
+      </div>
+
+      <!-- Skills -->
+      <div class="section-block">
+        <h2>Skills</h2>
+        <div class="field"><label>Skills (comma separated)</label>
+        <input id="f-skills" type="text" placeholder="Python, Flask, SQL, React, Git"/></div>
+      </div>
+
+      <!-- Projects -->
+      <div class="section-block">
+        <h2>Projects</h2>
+        <div id="proj-list"></div>
+        <button class="add-btn" onclick="addItem('proj')">+ Add Project</button>
+      </div>
+    </div>
+
+    <!-- Preview Page -->
+    <div class="page" id="page-preview">
+      <div class="preview-header">
+        <button class="btn btn-gray btn-sm" onclick="showEditor()">← Edit</button>
+        <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print / Save PDF</button>
+      </div>
+      <div id="resume-preview" class="resume-preview"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let currentResume = null;
+let currentTab = 'login';
+
+// ── Utility ────────────────────────────────────────────────────────────────
+async function api(method, url, body) {
+  const opts = { method, headers: {'Content-Type':'application/json'}, credentials:'include' };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(url, opts);
+  const data = await r.json();
+  if (!r.ok) throw data;
+  return data;
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showMsg(text, type='err') {
+  const el = document.getElementById('auth-msg');
+  el.innerHTML = `<div class="msg ${type}">${text}</div>`;
+  setTimeout(() => el.innerHTML = '', 3000);
+}
+
+function setNavUser(name) {
+  document.getElementById('nav-user').textContent = name ? `Hi, ${name.split(' ')[0]}` : '';
+  document.getElementById('nav-logout').style.display = name ? 'block' : 'none';
+}
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0 && tab==='login')||(i===1 && tab==='register')));
+  document.getElementById('form-login').style.display = tab==='login' ? 'block' : 'none';
+  document.getElementById('form-register').style.display = tab==='register' ? 'block' : 'none';
+  document.getElementById('auth-msg').innerHTML = '';
+}
+
+async function login() {
+  try {
+    const u = await api('POST', '/api/login', {
+      email: document.getElementById('login-email').value,
+      password: document.getElementById('login-pw').value
+    });
+    setNavUser(u.name);
+    await showDashboard();
+  } catch(e) { showMsg(e.error || 'Login failed'); }
+}
+
+async function register() {
+  try {
+    const u = await api('POST', '/api/register', {
+      name: document.getElementById('reg-name').value,
+      email: document.getElementById('reg-email').value,
+      password: document.getElementById('reg-pw').value
+    });
+    setNavUser(u.name);
+    await showDashboard();
+  } catch(e) { showMsg(e.error || 'Registration failed'); }
+}
+
+async function logout() {
+  await api('POST', '/api/logout');
+  setNavUser(null);
+  showPage('page-auth');
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+async function showDashboard() {
+  showPage('page-dashboard');
+  const list = await api('GET', '/api/resumes');
+  const el = document.getElementById('resume-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty">No resumes yet. Create your first one!</div>';
+    return;
+  }
+  el.innerHTML = list.map(r => `
+    <div class="resume-card">
+      <div class="resume-card-info">
+        <h3>${r.title}</h3>
+        <span>Updated: ${new Date(r.updated_at).toLocaleDateString('en-IN')}</span>
+      </div>
+      <div class="resume-card-actions">
+        <button class="btn btn-gray btn-sm" onclick="openEditor(${r.id})">Edit</button>
+        <button class="btn btn-gray btn-sm" onclick="openPreviewById(${r.id})">Preview</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteResume(${r.id})">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function createResume() {
+  const r = await api('POST', '/api/resumes', {title: 'Untitled Resume'});
+  await openEditor(r.id);
+}
+
+async function deleteResume(id) {
+  if (!confirm('Delete this resume?')) return;
+  await api('DELETE', `/api/resumes/${id}`);
+  await showDashboard();
+}
+
+// ── Editor ─────────────────────────────────────────────────────────────────
+async function openEditor(id) {
+  currentResume = await api('GET', `/api/resumes/${id}`);
+  loadEditor(currentResume);
+  showPage('page-editor');
+}
+
+function loadEditor(r) {
+  const d = r.data || {};
+  document.getElementById('resume-title').value = r.title || '';
+  document.getElementById('f-name').value      = d.name || '';
+  document.getElementById('f-jobtitle').value  = d.jobtitle || '';
+  document.getElementById('f-email').value     = d.email || '';
+  document.getElementById('f-phone').value     = d.phone || '';
+  document.getElementById('f-location').value  = d.location || '';
+  document.getElementById('f-links').value     = d.links || '';
+  document.getElementById('f-summary').value   = d.summary || '';
+  document.getElementById('f-skills').value    = (d.skills || []).join(', ');
+  renderList('exp-list', d.experience || [], expTemplate);
+  renderList('edu-list', d.education  || [], eduTemplate);
+  renderList('proj-list',d.projects   || [], projTemplate);
+}
+
+function getEditorData() {
+  return {
+    name:       document.getElementById('f-name').value,
+    jobtitle:   document.getElementById('f-jobtitle').value,
+    email:      document.getElementById('f-email').value,
+    phone:      document.getElementById('f-phone').value,
+    location:   document.getElementById('f-location').value,
+    links:      document.getElementById('f-links').value,
+    summary:    document.getElementById('f-summary').value,
+    skills:     document.getElementById('f-skills').value.split(',').map(s=>s.trim()).filter(Boolean),
+    experience: getItems('exp'),
+    education:  getItems('edu'),
+    projects:   getItems('proj'),
+  };
+}
+
+async function saveResume() {
+  const data = getEditorData();
+  const title = document.getElementById('resume-title').value || 'Untitled';
+  currentResume = await api('PUT', `/api/resumes/${currentResume.id}`, {title, data});
+  alert('Saved!');
+}
+
+// ── Array sections ─────────────────────────────────────────────────────────
+function expTemplate(i, item={}) {
+  return `<div class="array-item" data-type="exp" data-idx="${i}">
+    <button class="remove-btn" onclick="removeItem('exp',${i})">✕</button>
+    <div class="grid2">
+      <div class="field"><label>Company</label><input data-field="company" value="${item.company||''}"/></div>
+      <div class="field"><label>Role</label><input data-field="role" value="${item.role||''}"/></div>
+      <div class="field"><label>Duration</label><input data-field="duration" value="${item.duration||''}" placeholder="Jan 2023 – Present"/></div>
+      <div class="field"><label>Location</label><input data-field="location" value="${item.location||''}"/></div>
+    </div>
+    <div class="field"><label>Description</label><textarea data-field="desc" rows="2">${item.desc||''}</textarea></div>
+  </div>`;
+}
+
+function eduTemplate(i, item={}) {
+  return `<div class="array-item" data-type="edu" data-idx="${i}">
+    <button class="remove-btn" onclick="removeItem('edu',${i})">✕</button>
+    <div class="grid2">
+      <div class="field"><label>Degree</label><input data-field="degree" value="${item.degree||''}"/></div>
+      <div class="field"><label>Institution</label><input data-field="institution" value="${item.institution||''}"/></div>
+      <div class="field"><label>Year</label><input data-field="year" value="${item.year||''}"/></div>
+      <div class="field"><label>Score/GPA</label><input data-field="score" value="${item.score||''}"/></div>
+    </div>
+  </div>`;
+}
+
+function projTemplate(i, item={}) {
+  return `<div class="array-item" data-type="proj" data-idx="${i}">
+    <button class="remove-btn" onclick="removeItem('proj',${i})">✕</button>
+    <div class="grid2">
+      <div class="field"><label>Project Name</label><input data-field="name" value="${item.name||''}"/></div>
+      <div class="field"><label>Technologies</label><input data-field="tech" value="${item.tech||''}" placeholder="Python, Flask, SQLite"/></div>
+    </div>
+    <div class="field"><label>Description</label><textarea data-field="desc" rows="2">${item.desc||''}</textarea></div>
+  </div>`;
+}
+
+function renderList(containerId, items, template) {
+  document.getElementById(containerId).innerHTML = items.map((item, i) => template(i, item)).join('');
+}
+
+function addItem(type) {
+  const templates = {exp: expTemplate, edu: eduTemplate, proj: projTemplate};
+  const listIds   = {exp:'exp-list', edu:'edu-list', proj:'proj-list'};
+  const container = document.getElementById(listIds[type]);
+  const count = container.querySelectorAll('.array-item').length;
+  container.insertAdjacentHTML('beforeend', templates[type](count));
+}
+
+function removeItem(type, idx) {
+  const listIds = {exp:'exp-list', edu:'edu-list', proj:'proj-list'};
+  const items = document.getElementById(listIds[type]).querySelectorAll('.array-item');
+  items[idx]?.remove();
+  // Re-index
+  document.getElementById(listIds[type]).querySelectorAll('.array-item').forEach((el, i) => {
+    el.dataset.idx = i;
+    el.querySelector('.remove-btn').setAttribute('onclick', `removeItem('${type}',${i})`);
+  });
+}
+
+function getItems(type) {
+  const listIds = {exp:'exp-list', edu:'edu-list', proj:'proj-list'};
+  const items = [];
+  document.getElementById(listIds[type]).querySelectorAll('.array-item').forEach(el => {
+    const obj = {};
+    el.querySelectorAll('[data-field]').forEach(f => obj[f.dataset.field] = f.value);
+    items.push(obj);
+  });
+  return items;
+}
+
+// ── Preview ────────────────────────────────────────────────────────────────
+async function openPreviewById(id) {
+  currentResume = await api('GET', `/api/resumes/${id}`);
+  renderPreview(currentResume);
+  showPage('page-preview');
+}
+
+function showPreview() {
+  if (!currentResume) return;
+  // Sync editor state before preview
+  currentResume.data = getEditorData();
+  currentResume.title = document.getElementById('resume-title').value;
+  renderPreview(currentResume);
+  showPage('page-preview');
+}
+
+function showEditor() { showPage('page-editor'); }
+
+function renderPreview(r) {
+  const d = r.data || {};
+  const contact = [d.email, d.phone, d.location, d.links].filter(Boolean);
+
+  const expHTML = (d.experience||[]).map(e => `
+    <div class="preview-item">
+      <div class="preview-item-header"><span>${e.role||''}</span><span>${e.duration||''}</span></div>
+      <div class="preview-item-sub">${e.company||''} ${e.location ? '· '+e.location : ''}</div>
+      <div class="preview-item-desc">${e.desc||''}</div>
+    </div>`).join('');
+
+  const eduHTML = (d.education||[]).map(e => `
+    <div class="preview-item">
+      <div class="preview-item-header"><span>${e.degree||''}</span><span>${e.year||''}</span></div>
+      <div class="preview-item-sub">${e.institution||''} ${e.score ? '· '+e.score : ''}</div>
+    </div>`).join('');
+
+  const projHTML = (d.projects||[]).map(p => `
+    <div class="preview-item">
+      <div class="preview-item-header"><span>${p.name||''}</span><span style="font-size:12px;color:#9ca3af">${p.tech||''}</span></div>
+      <div class="preview-item-desc">${p.desc||''}</div>
+    </div>`).join('');
+
+  const skillsHTML = (d.skills||[]).length
+    ? `<div class="skill-tags">${d.skills.map(s=>`<span class="skill-tag">${s}</span>`).join('')}</div>` : '';
+
+  document.getElementById('resume-preview').innerHTML = `
+    <div class="preview-name">${d.name || r.title}</div>
+    ${d.jobtitle ? `<div class="preview-title">${d.jobtitle}</div>` : ''}
+    ${contact.length ? `<div class="preview-contact">${contact.map(c=>`<span>${c}</span>`).join('<span>·</span>')}</div>` : ''}
+    ${d.summary ? `<div class="preview-section"><h3>Summary</h3><p style="font-size:14px;line-height:1.7">${d.summary}</p></div>` : ''}
+    ${expHTML  ? `<div class="preview-section"><h3>Experience</h3>${expHTML}</div>` : ''}
+    ${eduHTML  ? `<div class="preview-section"><h3>Education</h3>${eduHTML}</div>` : ''}
+    ${skillsHTML ? `<div class="preview-section"><h3>Skills</h3>${skillsHTML}</div>` : ''}
+    ${projHTML ? `<div class="preview-section"><h3>Projects</h3>${projHTML}</div>` : ''}
+  `;
+}
+
+// ── Boot: check session ────────────────────────────────────────────────────
+(async () => {
+  try {
+    const u = await api('GET', '/api/me');
+    setNavUser(u.name);
+    await showDashboard();
+  } catch { /* not logged in, stay on auth page */ }
+})();
+</script>
+</body>
+</html>
